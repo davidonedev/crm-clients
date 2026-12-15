@@ -78,3 +78,21 @@ export const MATCH_RULE_LABEL: Record<string, string> = {
   IN_FILE_INSTAGRAM: 'mesmo Instagram',
   IN_FILE_EMAIL: 'mesmo e-mail',
 };
+
+import type { Channel, Outcome } from '@/generated/prisma/client';
+
+export const CHANNEL_LABEL: Record<Channel, string> = {
+  WHATSAPP: 'WhatsApp',
+  CALL: 'Ligação',
+  EMAIL: 'E-mail',
+  VISIT: 'Visita',
+  INSTAGRAM: 'Instagram',
+};
+
+export const OUTCOME_LABEL: Record<Outcome, string> = {
+  NO_ANSWER: 'Sem resposta',
+  REPLIED: 'Respondeu',
+  INTERESTED: 'Interessado',
+  DECLINED: 'Recusou',
+  INVALID_NUMBER: 'Número inválido',
+};

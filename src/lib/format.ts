@@ -28,3 +28,21 @@ export function pluralize(count: number, singular: string, plural: string): stri
     count !== 0 && new Intl.PluralRules('pt-BR').select(count) === 'one' ? singular : plural;
   return `${count} ${form}`;
 }
+
+const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export function formatDateTime(date: Date): string {
+  return dateTimeFormatter.format(date).replace(',', ' ·');
+}
+
+/** Data para o valor de um <input type="date"> (aaaa-mm-dd, no horário local). */
+export function toDateInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
