@@ -1,8 +1,15 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { prisma } from '@/db/client';
 import { messageOf } from '@/server/import/errors';
+import {
+  setDecisionForRows,
+  setDecisionForTab,
+  tabSchema,
+  type DecisionResult,
+} from '@/server/import/review';
 import { processNextChunk, saveMapping } from '@/server/import/stage';
 
 const batchIdSchema = z.string().min(1);
@@ -32,6 +39,45 @@ export async function processChunkAction(
   try {
     const progress = await processNextChunk(prisma, batchIdSchema.parse(batchId));
     return { ok: true, ...progress };
+  } catch (error) {
+    return { ok: false, error: messageOf(error) };
+  }
+}
+
+const decisionSchema = z.enum(['IMPORT', 'SKIP', 'MERGE', 'REACTIVATE', 'IMPORT_AS_NEW']);
+
+export async function setDecisionAction(
+  batchId: string,
+  input: { rowIds: string[]; decision: string },
+): Promise<ActionResult<DecisionResult>> {
+  try {
+    const rowIds = z.array(z.string().min(1)).min(1).max(5000).parse(input.rowIds);
+    const result = await setDecisionForRows(
+      prisma,
+      batchIdSchema.parse(batchId),
+      rowIds,
+      decisionSchema.parse(input.decision),
+    );
+    revalidatePath(`/importar/${batchId}/revisao`);
+    return { ok: true, ...result };
+  } catch (error) {
+    return { ok: false, error: messageOf(error) };
+  }
+}
+
+export async function setTabDecisionAction(
+  batchId: string,
+  input: { tab: string; decision: string },
+): Promise<ActionResult<DecisionResult>> {
+  try {
+    const result = await setDecisionForTab(
+      prisma,
+      batchIdSchema.parse(batchId),
+      tabSchema.parse(input.tab),
+      decisionSchema.parse(input.decision),
+    );
+    revalidatePath(`/importar/${batchId}/revisao`);
+    return { ok: true, ...result };
   } catch (error) {
     return { ok: false, error: messageOf(error) };
   }
