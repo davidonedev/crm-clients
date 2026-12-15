@@ -23,3 +23,26 @@ export const STAGE_TONE: Record<Stage, StageTone> = {
   LOST: 'neutral',
   DO_NOT_CONTACT: 'danger',
 };
+
+import type { BatchStatus } from '@/generated/prisma/client';
+
+export const BATCH_STATUS_LABEL: Record<BatchStatus, string> = {
+  MAPPING: 'Mapeando colunas',
+  REVIEWING: 'Em revisão',
+  COMMITTED: 'Concluída',
+  UNDONE: 'Desfeita',
+};
+
+export const BATCH_STATUS_TONE: Record<BatchStatus, StageTone> = {
+  MAPPING: 'neutral',
+  REVIEWING: 'warning',
+  COMMITTED: 'success',
+  UNDONE: 'neutral',
+};
+
+/** Para onde levar o usuário ao abrir uma importação, conforme a situação dela. */
+export function batchHref(batch: { id: string; status: BatchStatus }): string {
+  return batch.status === 'MAPPING'
+    ? `/importar/${batch.id}/mapeamento`
+    : `/importar/${batch.id}/revisao`;
+}
