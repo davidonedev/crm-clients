@@ -205,7 +205,9 @@ function RowBody({ row }: { row: ReviewRow }) {
           <p className="text-muted-foreground mb-1 flex items-center gap-2 text-xs font-medium tracking-wide uppercase">
             Já na base
             {row.matchScore !== null && (
-              <Badge tone="warning">{Math.round(row.matchScore * 100)}% parecido</Badge>
+              <Badge tone="warning" className="tracking-normal normal-case">
+                {Math.round(row.matchScore * 100)}% parecido
+              </Badge>
             )}
           </p>
           <Link

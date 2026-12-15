@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { prisma } from '@/db/client';
+import { commitBatch, undoBatch, type CommitResult, type UndoResult } from '@/server/import/commit';
 import { messageOf } from '@/server/import/errors';
 import {
   setDecisionForRows,
@@ -77,6 +78,26 @@ export async function setTabDecisionAction(
       decisionSchema.parse(input.decision),
     );
     revalidatePath(`/importar/${batchId}/revisao`);
+    return { ok: true, ...result };
+  } catch (error) {
+    return { ok: false, error: messageOf(error) };
+  }
+}
+
+export async function confirmBatchAction(batchId: string): Promise<ActionResult<CommitResult>> {
+  try {
+    const result = await commitBatch(prisma, batchIdSchema.parse(batchId));
+    revalidatePath('/', 'layout');
+    return { ok: true, ...result };
+  } catch (error) {
+    return { ok: false, error: messageOf(error) };
+  }
+}
+
+export async function undoBatchAction(batchId: string): Promise<ActionResult<UndoResult>> {
+  try {
+    const result = await undoBatch(prisma, batchIdSchema.parse(batchId));
+    revalidatePath('/', 'layout');
     return { ok: true, ...result };
   } catch (error) {
     return { ok: false, error: messageOf(error) };

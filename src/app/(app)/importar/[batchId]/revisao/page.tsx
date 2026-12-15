@@ -2,12 +2,21 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/db/client';
 import { PageHeader } from '@/components/page-header';
+import { ConfirmButton, UndoButton } from '@/components/import/batch-actions';
 import { ReviewTable } from '@/components/import/review-table';
+import { summaryLine } from '@/lib/import-summary';
 import { Card } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import { getReviewPage, REVIEW_TABS, TAB_LABEL, tabSchema } from '@/server/import/review';
 
 export const dynamic = 'force-dynamic';
+
+const TITLE = {
+  MAPPING: 'Mapeamento',
+  REVIEWING: 'Revisão da importação',
+  COMMITTED: 'Importação concluída',
+  UNDONE: 'Importação desfeita',
+} as const;
 
 type SearchParams = Promise<{ aba?: string; pagina?: string }>;
 
@@ -42,23 +51,55 @@ export default async function RevisaoPage({
   return (
     <>
       <PageHeader
-        title="Revisão da importação"
-        description={`${batch.fileName} · ${batch.totalRows} linhas. Nada foi gravado ainda: confira o que já existe e decida.`}
+        title={TITLE[batch.status]}
+        description={`${batch.fileName} · ${batch.totalRows} linhas.${editable ? ' Nada foi gravado ainda: confira o que já existe e decida.' : ''}`}
+        actions={
+          editable ? (
+            <ConfirmButton batchId={batchId} pending={plan.pending} />
+          ) : batch.status === 'COMMITTED' ? (
+            <UndoButton batchId={batchId} removable={batch.createdCount} />
+          ) : undefined
+        }
       />
 
-      <Card className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 p-4">
-        {planLines.map(([label, count]) => (
-          <div key={label} className="text-sm">
-            <span className="tabular text-lg font-semibold">{count}</span>{' '}
-            <span className="text-muted-foreground">{label}</span>
-          </div>
-        ))}
-        {plan.pending > 0 && (
-          <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
-            {plan.pending} possíveis duplicados aguardam a sua decisão.
-          </p>
-        )}
-      </Card>
+      <p data-testid="summary" className="mb-3 text-sm font-medium">
+        {summaryLine({
+          totalRows: batch.totalRows,
+          newCount: batch.newCount,
+          prospected: review.tabCounts.prospectados,
+          neverContacted: review.tabCounts.nunca,
+          possibleDup: batch.possibleDupCount,
+          invalid: batch.invalidCount,
+          inFileDup: batch.inFileDupCount,
+        })}
+      </p>
+      {batch.status === 'COMMITTED' && (
+        <p data-testid="result" className="text-muted-foreground mb-4 text-sm">
+          Gravado: {batch.createdCount} criados · {batch.mergedCount} mesclados ·{' '}
+          {batch.reactivatedCount} reativados.
+        </p>
+      )}
+      {batch.status === 'UNDONE' && (
+        <p className="text-muted-foreground mb-4 text-sm">
+          Lote desfeito: os leads criados por ele (sem contato) foram removidos.
+        </p>
+      )}
+
+      {editable && (
+        <Card className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 p-4">
+          {planLines.map(([label, count]) => (
+            <div key={label} className="text-sm">
+              <span className="tabular text-lg font-semibold">{count}</span>{' '}
+              <span className="text-muted-foreground">{label}</span>
+            </div>
+          ))}
+          {plan.pending > 0 && (
+            <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+              {plan.pending} possíveis duplicados aguardam a sua decisão.
+            </p>
+          )}
+        </Card>
+      )}
 
       <nav aria-label="Filtros da revisão" className="mb-4 flex flex-wrap gap-1.5">
         {REVIEW_TABS.map((t) => (
