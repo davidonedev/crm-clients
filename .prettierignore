@@ -4,3 +4,4 @@ pnpm-lock.yaml
 coverage
 src/db/migrations
 PROMPT_CRM_PROSPECCAO.md
+src/generated
