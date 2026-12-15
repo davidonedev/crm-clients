@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { LeadActions } from '@/components/lead-actions';
 import { StageBadge } from '@/components/stage-badge';
@@ -51,7 +52,12 @@ export default async function HojePage() {
               return (
                 <Tr key={lead.id}>
                   <Td>
-                    <div className="font-medium">{lead.name}</div>
+                    <Link
+                      href={`/leads/${lead.id}`}
+                      className="font-medium underline-offset-2 hover:underline"
+                    >
+                      {lead.name}
+                    </Link>
                     <div className="text-muted-foreground text-xs">
                       {lead.city}
                       {phone && ` · ${formatPhone(phone)}`}

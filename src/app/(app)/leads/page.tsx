@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { LeadActions } from '@/components/lead-actions';
 import { PageHeader } from '@/components/page-header';
@@ -59,7 +60,12 @@ export default async function LeadsPage({
               return (
                 <Tr key={lead.id}>
                   <Td>
-                    <div className="font-medium">{lead.name}</div>
+                    <Link
+                      href={`/leads/${lead.id}`}
+                      className="font-medium underline-offset-2 hover:underline"
+                    >
+                      {lead.name}
+                    </Link>
                     <div className="text-muted-foreground text-xs">
                       {lead.category}
                       {phone && ` · ${formatPhone(phone)}`}
