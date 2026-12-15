@@ -1,12 +1,10 @@
 import Link from 'next/link';
-import { LeadActions } from '@/components/lead-actions';
 import { LeadFilterBar } from '@/components/leads/filters';
-import { CommentBox, StatusSelect } from '@/components/leads/prospect-fields';
+import { StatusSelect } from '@/components/leads/prospect-fields';
 import { PageHeader } from '@/components/page-header';
-import { StageBadge } from '@/components/stage-badge';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { prisma } from '@/db/client';
-import { formatDate, formatPhone, pluralize } from '@/lib/format';
+import { formatPhone, pluralize } from '@/lib/format';
 import { filtersToQuery, hasActiveFilters, parseLeadFilters } from '@/lib/lead-filters';
 import { getFilterOptions, searchSheet } from '@/server/leads/list';
 import { getAppSettings } from '@/server/settings';
@@ -33,7 +31,7 @@ export default async function PlanilhaPage({
     <>
       <PageHeader
         title="Planilha de prospecção"
-        description={`${pluralize(total, 'lead', 'leads')}${hasActiveFilters(filters) ? ' com os filtros aplicados' : ' na base'}. Escolha o status e anote o comentário: tudo é salvo na hora.`}
+        description={`${pluralize(total, 'lead', 'leads')}${hasActiveFilters(filters) ? ' com os filtros aplicados' : ' na base'}. Escolha o status de cada lead: é salvo na hora.`}
       />
       <LeadFilterBar
         filters={filters}
@@ -46,26 +44,33 @@ export default async function PlanilhaPage({
           Nenhum lead encontrado.
         </p>
       ) : (
-        <Table className="min-w-[110rem]">
+        <Table className="table-fixed text-xs">
+          <colgroup>
+            <col className="w-[13%]" />
+            <col className="w-[9%]" />
+            <col className="w-[9%]" />
+            <col className="w-[11%]" />
+            <col className="w-[10%]" />
+            <col className="w-[8%]" />
+            <col className="w-[5%]" />
+            <col className="w-[5%]" />
+            <col className="w-[12%]" />
+            <col className="w-[5%]" />
+            <col className="w-[13%]" />
+          </colgroup>
           <thead>
             <tr>
-              <Th className="bg-surface sticky left-0 z-10">Negócio</Th>
-              <Th>Status</Th>
-              <Th>Comentário</Th>
-              <Th>Etapa</Th>
-              <Th className="text-right">Score</Th>
-              <Th>Categoria</Th>
-              <Th>Cidade</Th>
-              <Th>Telefone</Th>
-              <Th>E-mail</Th>
-              <Th>Instagram</Th>
-              <Th>Site</Th>
-              <Th className="text-right">Nota</Th>
-              <Th>Endereço</Th>
-              <Th>Maps</Th>
-              <Th>Último contato</Th>
-              <Th>Follow-up</Th>
-              <Th>Contato</Th>
+              <Th className="px-2">Empresa</Th>
+              <Th className="px-2">Categoria</Th>
+              <Th className="px-2">Cidade</Th>
+              <Th className="px-2">Telefone</Th>
+              <Th className="px-2">E-mail</Th>
+              <Th className="px-2">Instagram</Th>
+              <Th className="px-2">Site</Th>
+              <Th className="px-2 text-right">Nota</Th>
+              <Th className="px-2">Endereço</Th>
+              <Th className="px-2">Maps</Th>
+              <Th className="px-2">Status</Th>
             </tr>
           </thead>
           <tbody>
@@ -79,59 +84,41 @@ export default async function PlanilhaPage({
               const emails = lead.identifiers
                 .filter((i) => i.type === 'EMAIL')
                 .map((i) => i.valueNormalized);
-              const whatsapp = lead.identifiers.find((i) => i.type === 'WHATSAPP')?.valueNormalized;
               const hidden = <span className="text-muted-foreground">—</span>;
+              const cell = 'px-2 break-words';
               return (
                 <Tr key={lead.id} className="align-top">
-                  <Td className="bg-surface sticky left-0 z-10 max-w-64 font-medium">
+                  <Td className={`${cell} font-medium`}>
                     <Link href={`/leads/${lead.id}`} className="underline-offset-2 hover:underline">
                       {lead.name}
                     </Link>
                   </Td>
-                  <Td>
-                    <StatusSelect
-                      leadId={lead.id}
-                      name={lead.name}
-                      status={lead.prospectStatus}
-                      statuses={prospectStatuses}
-                    />
-                  </Td>
-                  <Td>
-                    <CommentBox leadId={lead.id} name={lead.name} comment={lead.comment} />
-                  </Td>
-                  <Td>
-                    <StageBadge stage={lead.stage} />
-                  </Td>
-                  <Td className="tabular text-right font-medium">{lead.score}</Td>
-                  <Td>{lead.category ?? hidden}</Td>
-                  <Td className="whitespace-nowrap">
+                  <Td className={cell}>{lead.category ?? hidden}</Td>
+                  <Td className={cell}>
                     {lead.city ?? hidden}
                     {lead.state && <span className="text-muted-foreground"> / {lead.state}</span>}
                   </Td>
-                  <Td className="tabular whitespace-nowrap">
+                  <Td className={`${cell} tabular`}>
                     {blocked ? (
-                      <span className="text-xs text-red-600 dark:text-red-400">Bloqueado</span>
+                      <span className="text-red-600 dark:text-red-400">Bloqueado</span>
                     ) : phones.length > 0 ? (
                       phones.map((phone) => <div key={phone}>{formatPhone(phone)}</div>)
                     ) : (
                       hidden
                     )}
                   </Td>
-                  <Td>{!blocked && emails.length > 0 ? emails.join(', ') : hidden}</Td>
-                  <Td>{!blocked && lead.instagram ? `@${lead.instagram}` : hidden}</Td>
-                  <Td>{lead.hasWebsite ? 'Tem site' : 'Sem site'}</Td>
-                  <Td className="tabular text-right whitespace-nowrap">
-                    {lead.rating !== null ? (
-                      <>
-                        {lead.rating.toString().replace('.', ',')}
-                        <span className="text-muted-foreground"> ({lead.reviewsCount ?? 0})</span>
-                      </>
-                    ) : (
-                      hidden
-                    )}
+                  <Td className={`${cell} break-all`}>
+                    {!blocked && emails.length > 0 ? emails.join(', ') : hidden}
                   </Td>
-                  <Td className="max-w-64 min-w-48">{lead.address ?? hidden}</Td>
-                  <Td>
+                  <Td className={`${cell} break-all`}>
+                    {!blocked && lead.instagram ? `@${lead.instagram}` : hidden}
+                  </Td>
+                  <Td className={cell}>{lead.hasWebsite ? 'Tem' : 'Sem'}</Td>
+                  <Td className={`${cell} tabular text-right`}>
+                    {lead.rating !== null ? lead.rating.toString().replace('.', ',') : hidden}
+                  </Td>
+                  <Td className={cell}>{lead.address ?? hidden}</Td>
+                  <Td className={cell}>
                     {lead.mapsUrl ? (
                       <a
                         href={lead.mapsUrl}
@@ -145,14 +132,14 @@ export default async function PlanilhaPage({
                       hidden
                     )}
                   </Td>
-                  <Td className="tabular whitespace-nowrap">{formatDate(lead.lastContactedAt)}</Td>
-                  <Td className="tabular whitespace-nowrap">{formatDate(lead.nextFollowUpAt)}</Td>
-                  <Td>
-                    {blocked ? (
-                      hidden
-                    ) : (
-                      <LeadActions phone={whatsapp ?? phones[0]} name={lead.name} />
-                    )}
+                  <Td className="px-2">
+                    <StatusSelect
+                      leadId={lead.id}
+                      name={lead.name}
+                      status={lead.prospectStatus}
+                      statuses={prospectStatuses}
+                      className="min-w-0"
+                    />
                   </Td>
                 </Tr>
               );
