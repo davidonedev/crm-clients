@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/field';
 import { formatDate, formatDateTime, formatPhone } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { CommentBox, StatusSelect } from '@/components/leads/prospect-fields';
 import { getLeadDetail } from '@/server/leads/detail';
 import { getAppSettings } from '@/server/settings';
 
@@ -32,7 +33,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, { lostReasons }] = await Promise.all([
+  const [detail, { lostReasons, prospectStatuses }] = await Promise.all([
     getLeadDetail(prisma, id),
     getAppSettings(prisma),
   ]);
@@ -181,6 +182,21 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               </Section>
             </>
           )}
+          <Section title="Status da prospecção">
+            <StatusSelect
+              leadId={lead.id}
+              name={lead.name}
+              status={lead.prospectStatus}
+              statuses={prospectStatuses}
+              className="w-full"
+            />
+            <CommentBox
+              leadId={lead.id}
+              name={lead.name}
+              comment={lead.comment}
+              className="w-full"
+            />
+          </Section>
           <Section title="Privacidade (LGPD)">
             <DoNotContactButton leadId={lead.id} blocked={lead.doNotContact} />
             <EraseButton leadId={lead.id} />
