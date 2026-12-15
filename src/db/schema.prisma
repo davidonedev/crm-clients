@@ -107,6 +107,8 @@ model Lead {
   stage            Stage     @default(NEW)
   score            Int       @default(0)
   lostReason       String?
+  prospectStatus   String?
+  comment          String?
   doNotContact     Boolean   @default(false)
   ownerId          String?
   importBatchId    String?
@@ -128,6 +130,7 @@ model Lead {
   @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "leads_name_normalized_trgm_idx")
   @@index([city])
   @@index([stage])
+  @@index([prospectStatus])
   @@index([nextFollowUpAt])
   @@index([importBatchId])
   @@map("leads")

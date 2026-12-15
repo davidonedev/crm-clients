@@ -6,6 +6,15 @@ import { targetKeys } from '@/lib/score/target';
 
 export const TARGET_CATEGORIES_KEY = 'targetCategories';
 export const LOST_REASONS_KEY = 'lostReasons';
+export const PROSPECT_STATUSES_KEY = 'prospectStatuses';
+
+export const DEFAULT_PROSPECT_STATUSES = [
+  'Não consegui contato',
+  'Aguardando resposta',
+  'Reunião marcada',
+  'Não quis o site',
+  'Website fechado',
+];
 
 export const DEFAULT_LOST_REASONS = [
   'Sem interesse',
@@ -21,11 +30,21 @@ export interface AppSettings {
   similarityThreshold: number;
   targetCategories: string[];
   lostReasons: string[];
+  prospectStatuses: string[];
 }
 
 export async function getAppSettings(db: PrismaClient): Promise<AppSettings> {
   const rows = await db.appSetting.findMany({
-    where: { key: { in: [SIMILARITY_SETTING_KEY, TARGET_CATEGORIES_KEY, LOST_REASONS_KEY] } },
+    where: {
+      key: {
+        in: [
+          SIMILARITY_SETTING_KEY,
+          TARGET_CATEGORIES_KEY,
+          LOST_REASONS_KEY,
+          PROSPECT_STATUSES_KEY,
+        ],
+      },
+    },
   });
   const value = (key: string) => rows.find((row) => row.key === key)?.value;
   const threshold = z.number().gt(0).lte(1).safeParse(value(SIMILARITY_SETTING_KEY));
@@ -34,6 +53,10 @@ export async function getAppSettings(db: PrismaClient): Promise<AppSettings> {
     similarityThreshold: threshold.success ? threshold.data : DEFAULT_SIMILARITY_THRESHOLD,
     targetCategories: list.parse(value(TARGET_CATEGORIES_KEY)),
     lostReasons: value(LOST_REASONS_KEY) === undefined ? DEFAULT_LOST_REASONS : reasons,
+    prospectStatuses:
+      value(PROSPECT_STATUSES_KEY) === undefined
+        ? DEFAULT_PROSPECT_STATUSES
+        : list.parse(value(PROSPECT_STATUSES_KEY)),
   };
 }
 
@@ -65,6 +88,7 @@ export const settingsInputSchema = z.object({
     .max(0.95, 'Use um valor entre 0,30 e 0,95.'),
   targetCategories: z.string().transform((text) => parseLines(text)),
   lostReasons: z.string().transform((text) => parseLines(text, 20)),
+  prospectStatuses: z.string().transform((text) => parseLines(text, 30)),
 });
 
 export type SettingsInput = z.input<typeof settingsInputSchema>;
@@ -80,6 +104,7 @@ export async function saveAppSettings(
     [SIMILARITY_SETTING_KEY, data.similarityThreshold],
     [TARGET_CATEGORIES_KEY, data.targetCategories],
     [LOST_REASONS_KEY, data.lostReasons],
+    [PROSPECT_STATUSES_KEY, data.prospectStatuses],
   ];
   await db.$transaction(
     entries.map(([key, value]) =>

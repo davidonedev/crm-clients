@@ -9,6 +9,7 @@ import { prisma } from '@/db/client';
 import { formatDate, formatPhone, pluralize } from '@/lib/format';
 import { filtersToQuery, hasActiveFilters, parseLeadFilters } from '@/lib/lead-filters';
 import { getFilterOptions, searchLeads } from '@/server/leads/list';
+import { getAppSettings } from '@/server/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,9 +19,10 @@ export default async function LeadsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = parseLeadFilters(await searchParams);
-  const [{ leads, total, page, pageCount }, options] = await Promise.all([
+  const [{ leads, total, page, pageCount }, options, { prospectStatuses }] = await Promise.all([
     searchLeads(prisma, filters),
     getFilterOptions(prisma),
+    getAppSettings(prisma),
   ]);
   const pageHref = (target: number) =>
     `/leads?${filtersToQuery(filters, { pagina: String(target) })}`;
@@ -31,7 +33,7 @@ export default async function LeadsPage({
         title="Leads"
         description={`${pluralize(total, 'lead', 'leads')}${hasActiveFilters(filters) ? ' com os filtros aplicados' : ' na base'}. Ordenados pelo score.`}
       />
-      <LeadFilterBar filters={filters} options={options} />
+      <LeadFilterBar filters={filters} options={options} statuses={prospectStatuses} />
       {leads.length === 0 ? (
         <p className="border-border bg-surface text-muted-foreground rounded-xl border border-dashed px-6 py-12 text-center text-sm">
           Nenhum lead encontrado.

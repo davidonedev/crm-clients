@@ -5,17 +5,28 @@ import { Input, Select } from '@/components/ui/field';
 import { filtersToQuery, hasActiveFilters, type LeadFilters } from '@/lib/lead-filters';
 import { STAGE_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
-import type { getFilterOptions } from '@/server/leads/list';
+import { NO_STATUS, type getFilterOptions } from '@/server/leads/list';
 
 type Options = Awaited<ReturnType<typeof getFilterOptions>>;
 
 const labelClass = 'text-muted-foreground grid gap-1 text-xs font-medium';
 
 /** Formulário GET: os filtros ficam na URL (compartilháveis, voltam com o botão do navegador). */
-export function LeadFilterBar({ filters, options }: { filters: LeadFilters; options: Options }) {
+export function LeadFilterBar({
+  filters,
+  options,
+  statuses,
+  basePath = '/leads',
+}: {
+  filters: LeadFilters;
+  options: Options;
+  statuses: string[];
+  basePath?: string;
+}) {
   const exportQuery = filtersToQuery(filters);
   return (
     <form
+      action={basePath}
       role="search"
       aria-label="Filtrar leads"
       className="border-border bg-surface mb-4 grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -83,6 +94,16 @@ export function LeadFilterBar({ filters, options }: { filters: LeadFilters; opti
         </Select>
       </label>
       <label className={labelClass}>
+        Status
+        <Select name="status" defaultValue={filters.status ?? ''}>
+          <option value="">Todos</option>
+          <option value={NO_STATUS}>Sem status</option>
+          {statuses.map((status) => (
+            <option key={status}>{status}</option>
+          ))}
+        </Select>
+      </label>
+      <label className={labelClass}>
         Etiqueta
         <Select name="tag" defaultValue={filters.tag ?? ''}>
           <option value="">Todas</option>
@@ -98,7 +119,7 @@ export function LeadFilterBar({ filters, options }: { filters: LeadFilters; opti
         </label>
         <div className="ml-auto flex flex-wrap gap-2">
           {hasActiveFilters(filters) && (
-            <Link href="/leads" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            <Link href={basePath} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
               Limpar
             </Link>
           )}

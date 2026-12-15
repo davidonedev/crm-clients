@@ -42,7 +42,7 @@ describe('configurações', () => {
   });
 
   it('valida o limiar entre 0,30 e 0,95', () => {
-    const base = { targetCategories: '', lostReasons: '' };
+    const base = { targetCategories: '', lostReasons: '', prospectStatuses: '' };
     expect(settingsInputSchema.safeParse({ ...base, similarityThreshold: 0.6 }).success).toBe(true);
     expect(settingsInputSchema.safeParse({ ...base, similarityThreshold: 0.1 }).success).toBe(
       false,

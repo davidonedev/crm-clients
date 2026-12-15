@@ -21,10 +21,17 @@ export async function GET(request: Request) {
       'Etapa',
       'Score',
       'Telefones',
+      'E-mail',
+      'Endereço',
+      'Nota',
+      'Avaliações',
+      'Tem site',
       'Instagram',
       'Maps',
       'Último contato',
       'Próximo follow-up',
+      'Status',
+      'Comentário',
       'Etiquetas',
     ],
     leads.map((lead) => [
@@ -41,10 +48,22 @@ export async function GET(request: Request) {
             .map((i) => i.valueNormalized)
             .filter((value, index, all) => all.indexOf(value) === index)
             .join(' / '),
+      lead.doNotContact
+        ? ''
+        : lead.identifiers
+            .filter((i) => i.type === 'EMAIL')
+            .map((i) => i.valueNormalized)
+            .join(' / '),
+      lead.address,
+      lead.rating,
+      lead.reviewsCount,
+      lead.hasWebsite ? 'Sim' : 'Não',
       lead.doNotContact ? '' : lead.instagram,
       lead.mapsUrl,
       isoDate(lead.lastContactedAt),
       isoDate(lead.nextFollowUpAt),
+      lead.prospectStatus,
+      lead.comment,
       lead.tags.map((t) => t.tag.name).join(', '),
     ]),
   );

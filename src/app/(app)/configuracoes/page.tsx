@@ -20,6 +20,7 @@ export default async function ConfiguracoesPage() {
           similarityThreshold: settings.similarityThreshold,
           targetCategories: settings.targetCategories.join('\n'),
           lostReasons: settings.lostReasons.join('\n'),
+          prospectStatuses: settings.prospectStatuses.join('\n'),
         }}
       />
       <section aria-labelledby="etapas" className="mt-10 max-w-xl">

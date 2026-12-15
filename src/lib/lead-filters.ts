@@ -33,6 +33,7 @@ const filtersSchema = z.object({
     .optional()
     .transform((v) => v === '1'),
   tag: text,
+  status: text,
   pagina: z.coerce.number().int().min(1).max(10_000).catch(1).default(1),
 });
 
@@ -59,6 +60,7 @@ export function filtersToQuery(filters: LeadFilters, extra: Record<string, strin
   if (filters.lote) query.set('lote', filters.lote);
   if (filters.nunca) query.set('nunca', '1');
   if (filters.tag) query.set('tag', filters.tag);
+  if (filters.status) query.set('status', filters.status);
   for (const [key, value] of Object.entries(extra)) query.set(key, value);
   return query.toString();
 }
