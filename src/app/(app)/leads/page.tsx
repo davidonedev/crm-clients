@@ -78,7 +78,7 @@ export default async function LeadsPage({
                   </Td>
                   <Td>
                     {lead.doNotContact ? (
-                      <span className="text-xs text-red-600">Bloqueado</span>
+                      <span className="text-xs text-red-600 dark:text-red-400">Bloqueado</span>
                     ) : (
                       <LeadActions phone={phone} name={lead.name} />
                     )}

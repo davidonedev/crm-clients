@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
@@ -27,11 +28,14 @@ export function Sidebar() {
 
   return (
     <aside className="border-border bg-surface border-b md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:border-r md:border-b-0">
-      <div className="flex items-center gap-2 px-4 py-3 md:py-5">
-        <span className="bg-primary text-primary-foreground grid size-7 place-items-center rounded-lg text-xs font-bold">
-          CRM
-        </span>
-        <span className="text-sm font-semibold tracking-tight">Prospecção</span>
+      <div className="flex items-center justify-between px-4 py-3 md:py-5">
+        <div className="flex items-center gap-2">
+          <span className="bg-primary text-primary-foreground grid size-7 place-items-center rounded-lg text-xs font-bold">
+            CRM
+          </span>
+          <span className="text-sm font-semibold tracking-tight">Prospecção</span>
+        </div>
+        <ThemeToggle />
       </div>
       <nav
         aria-label="Principal"
