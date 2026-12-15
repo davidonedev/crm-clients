@@ -73,3 +73,28 @@ h2 {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Modal: entra com escala 0.95 + opacidade; o fundo escurece. */
+.app-dialog {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out),
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+.app-dialog:not([open]) {
+  opacity: 0;
+  transform: scale(0.95);
+}
+@starting-style {
+  .app-dialog[open] {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+.app-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  transition: opacity 200ms var(--ease-out);
+}
