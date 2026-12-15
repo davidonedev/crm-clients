@@ -44,11 +44,22 @@ interface InteractionValues {
 }
 
 /** Registrar tentativa de contato. Se o lead ainda é NEW, a data do próximo follow-up é obrigatória. */
-export function InteractionForm({ leadId, stage }: { leadId: string; stage: Stage }) {
+export function InteractionForm({
+  leadId,
+  stage,
+  onDone,
+}: {
+  leadId: string;
+  stage: Stage;
+  onDone?: () => void;
+}) {
   const { register, handleSubmit, reset } = useForm<InteractionValues>({
     defaultValues: { channel: 'WHATSAPP', outcome: 'NO_ANSWER', notes: '', nextFollowUpAt: '' },
   });
-  const { pending, error, submit } = useSubmit(() => reset());
+  const { pending, error, submit } = useSubmit(() => {
+    reset();
+    onDone?.();
+  });
   const mustSchedule = stage === 'NEW';
 
   return (
