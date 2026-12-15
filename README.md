@@ -20,17 +20,19 @@ pnpm dev        # http://localhost:3000
 
 ## Scripts
 
-| Comando           | O que faz                               |
-| ----------------- | --------------------------------------- |
-| `pnpm dev`        | Servidor de desenvolvimento             |
-| `pnpm lint`       | ESLint                                  |
-| `pnpm format`     | Prettier (escreve)                      |
-| `pnpm typecheck`  | TypeScript estrito                      |
-| `pnpm test`       | Testes unitários (Vitest)               |
-| `pnpm db:migrate` | Aplica migrações Prisma                 |
-| `pnpm db:seed`    | Popula o banco com dados fictícios      |
-| `pnpm fixtures`   | Regenera as planilhas de tests/fixtures |
-| `pnpm db:up/down` | Liga/desliga o Postgres (Docker)        |
+| Comando                 | O que faz                                                 |
+| ----------------------- | --------------------------------------------------------- |
+| `pnpm dev`              | Servidor de desenvolvimento                               |
+| `pnpm lint`             | ESLint                                                    |
+| `pnpm format`           | Prettier (escreve)                                        |
+| `pnpm typecheck`        | TypeScript estrito                                        |
+| `pnpm test`             | Testes unitários (Vitest)                                 |
+| `pnpm test:integration` | Testes contra o Postgres (banco crm_test, criado sozinho) |
+| `pnpm test:all`         | Unitários + integração                                    |
+| `pnpm db:migrate`       | Aplica migrações Prisma                                   |
+| `pnpm db:seed`          | Popula o banco com dados fictícios                        |
+| `pnpm fixtures`         | Regenera as planilhas de tests/fixtures                   |
+| `pnpm db:up/down`       | Liga/desliga o Postgres (Docker)                          |
 
 ## Fluxo de trabalho
 

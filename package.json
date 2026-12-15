@@ -18,7 +18,9 @@
     "db:seed": "prisma db seed",
     "db:generate": "prisma generate",
     "postinstall": "prisma generate",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "test:integration": "vitest run --config vitest.integration.config.mts",
+    "test:all": "pnpm test && pnpm test:integration"
   },
   "dependencies": {
     "@prisma/client": "^7.10.1",
