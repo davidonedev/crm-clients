@@ -35,3 +35,7 @@ pnpm dev        # http://localhost:3000
 ## Fluxo de trabalho
 
 Uma branch por etapa (`feat/...`), commits convencionais (`feat:`, `fix:`, `test:`, `chore:`, `docs:`) e um PR por etapa.
+
+## Uso pessoal
+
+O CRM é de uso pessoal e roda localmente, sem login. O modelo `User` continua no banco apenas como dono dos registros (interações, lotes de importação), preservando a opção de equipe no futuro.
