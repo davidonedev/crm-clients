@@ -11,6 +11,13 @@ async function main(): Promise<void> {
   if (command === 'reset') {
     await resetDb();
     await createSeedLeads();
+    await prisma.messageTemplate.create({
+      data: {
+        name: 'Primeiro contato',
+        channel: 'WHATSAPP',
+        body: 'Olá, {nome}! Vi que a {categoria} em {cidade} não tem site.',
+      },
+    });
   } else if (command === 'count-leads') {
     process.stdout.write(String(await prisma.lead.count()));
   } else {

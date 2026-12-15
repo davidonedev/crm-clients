@@ -5,7 +5,8 @@ import {
   type MatchStatus,
   type PrismaClient,
 } from '@/generated/prisma/client';
-import { checkRows, prepareRows } from '@/server/dedup';
+import { checkRows, prepareRows, type DedupResult } from '@/server/dedup';
+import { findBlockedRows } from '@/server/lgpd/blocklist';
 import { UserError } from './errors';
 import { columnMapSchema, validateMapping, type ColumnMap } from './mapping';
 import { normalizedRowSchema, normalizeImportRow, toDedupRow } from './normalize-row';
@@ -14,6 +15,7 @@ import type { ParsedSheet } from './parse';
 export const CHUNK_SIZE = 500;
 const INSERT_CHUNK = 1000;
 
+const ERASED_REASON = 'Pedido de exclusão (LGPD): este contato não pode ser reimportado.';
 const rawDataSchema = z.record(z.string(), z.string());
 const storedHeadersSchema = z.array(z.string());
 
@@ -129,15 +131,16 @@ export async function processNextChunk(
       rowNumber: row.rowNumber,
       data: normalizeImportRow(rawDataSchema.parse(row.rawData), map),
     }));
-    const results = await checkRows(
-      db,
-      normalized.map(({ rowNumber, data }) => toDedupRow(rowNumber, data)),
-    );
+    const dedupRows = normalized.map(({ rowNumber, data }) => toDedupRow(rowNumber, data));
+    const results = await checkRows(db, dedupRows);
+    const blocked = await findBlockedRows(db, dedupRows);
     const resultByRow = new Map(results.map((result) => [result.rowNumber, result]));
 
     await db.$transaction(
       normalized.map(({ id, rowNumber, data }) => {
-        const result = resultByRow.get(rowNumber)!;
+        const result: DedupResult = blocked.has(rowNumber)
+          ? { rowNumber, matchStatus: 'INVALID', invalidReason: ERASED_REASON }
+          : resultByRow.get(rowNumber)!;
         return db.importRow.update({
           where: { id },
           data: {
