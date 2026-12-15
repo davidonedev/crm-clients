@@ -2,6 +2,9 @@ import type { Prisma, PrismaClient } from '@/generated/prisma/client';
 import { PAGE_SIZE, type LeadFilters } from '@/lib/lead-filters';
 import { normalizeName } from '@/lib/normalize';
 
+/** Valor do filtro para leads ainda sem status. */
+export const NO_STATUS = '__sem_status';
+
 export function buildLeadWhere(filters: LeadFilters): Prisma.LeadWhereInput {
   const tokens = filters.q ? normalizeName(filters.q).split(' ').filter(Boolean) : [];
   return {
@@ -13,6 +16,11 @@ export function buildLeadWhere(filters: LeadFilters): Prisma.LeadWhereInput {
       ...(filters.scoreMin !== undefined ? [{ score: { gte: filters.scoreMin } }] : []),
       ...(filters.lote ? [{ importBatchId: filters.lote }] : []),
       ...(filters.nunca ? [{ lastContactedAt: null }] : []),
+      ...(filters.status === NO_STATUS
+        ? [{ prospectStatus: null }]
+        : filters.status
+          ? [{ prospectStatus: filters.status }]
+          : []),
       ...(filters.tag ? [{ tags: { some: { tag: { name: filters.tag } } } }] : []),
     ],
   };
@@ -97,12 +105,56 @@ export async function exportLeads(db: PrismaClient, filters: LeadFilters) {
       stage: true,
       score: true,
       doNotContact: true,
+      address: true,
+      rating: true,
+      reviewsCount: true,
+      hasWebsite: true,
       instagram: true,
       mapsUrl: true,
       lastContactedAt: true,
       nextFollowUpAt: true,
+      prospectStatus: true,
+      comment: true,
       identifiers: { select: { type: true, valueNormalized: true } },
       tags: { select: { tag: { select: { name: true } } } },
     },
   });
+}
+
+const sheetSelect = {
+  id: true,
+  name: true,
+  category: true,
+  city: true,
+  state: true,
+  address: true,
+  mapsUrl: true,
+  rating: true,
+  reviewsCount: true,
+  hasWebsite: true,
+  instagram: true,
+  stage: true,
+  score: true,
+  doNotContact: true,
+  lastContactedAt: true,
+  nextFollowUpAt: true,
+  prospectStatus: true,
+  comment: true,
+  identifiers: { select: { type: true, valueNormalized: true } },
+} satisfies Prisma.LeadSelect;
+
+/** Linhas da planilha de prospecção: todos os dados do lead, status e comentário. */
+export async function searchSheet(db: PrismaClient, filters: LeadFilters) {
+  const where = buildLeadWhere(filters);
+  const total = await db.lead.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(filters.pagina, pageCount);
+  const leads = await db.lead.findMany({
+    where,
+    select: sheetSelect,
+    orderBy,
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
+  return { leads, total, page, pageCount };
 }

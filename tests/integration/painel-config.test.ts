@@ -66,12 +66,14 @@ describe('configurações', () => {
       similarityThreshold: 0.7,
       targetCategories: 'Padaria\nClínica',
       lostReasons: 'Preço',
+      prospectStatuses: 'Fechado',
     };
     expect((await saveAppSettings(prisma, input)).targetsChanged).toBe(true);
     expect(await getAppSettings(prisma)).toEqual({
       similarityThreshold: 0.7,
       targetCategories: ['Padaria', 'Clínica'],
       lostReasons: ['Preço'],
+      prospectStatuses: ['Fechado'],
     });
     expect(
       (await saveAppSettings(prisma, { ...input, targetCategories: 'clinica\nPADARIA' }))
@@ -86,6 +88,7 @@ describe('configurações', () => {
       similarityThreshold: 0.6,
       targetCategories: 'padaria',
       lostReasons: '',
+      prospectStatuses: '',
     });
     expect(await recalculateAllScores(prisma)).toBe(1);
     expect((await prisma.lead.findUniqueOrThrow({ where: { id: lead.id } })).score).toBe(40);

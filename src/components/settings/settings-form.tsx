@@ -10,6 +10,7 @@ interface Values {
   similarityThreshold: number;
   targetCategories: string;
   lostReasons: string;
+  prospectStatuses: string;
 }
 
 const area = 'border-border bg-surface rounded-lg border px-3 py-2 text-sm';
@@ -59,6 +60,14 @@ export function SettingsForm({ initial }: { initial: Values }) {
           são recalculados.
         </span>
         <textarea rows={5} className={area} {...register('targetCategories')} />
+      </label>
+      <label className="grid gap-1 text-sm font-medium">
+        Status da prospecção
+        <span className="text-muted-foreground text-xs font-normal">
+          Uma por linha. São as opções do menu de status na Planilha (ex.: Não consegui contato,
+          Website fechado).
+        </span>
+        <textarea rows={6} className={area} {...register('prospectStatuses')} />
       </label>
       <label className="grid gap-1 text-sm font-medium">
         Motivos de perda
