@@ -5,7 +5,7 @@ import type { IdentifierType, Stage } from '@/generated/prisma/client';
 
 export async function resetDb(): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE leads, users, tags, app_settings, import_batches, mapping_templates RESTART IDENTITY CASCADE',
+    'TRUNCATE leads, users, tags, app_settings, import_batches, mapping_templates, message_templates, blocklist_entries RESTART IDENTITY CASCADE',
   );
 }
 
