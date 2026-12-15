@@ -17,13 +17,11 @@ export function ProcessingRunner({ batchId }: { batchId: string }) {
   useEffect(() => {
     if (started.current && attempt === 0) return;
     started.current = true;
-    let cancelled = false;
 
     async function run() {
       setError(null);
       for (;;) {
         const result = await processChunkAction(batchId);
-        if (cancelled) return;
         if (!result.ok) {
           setError(result.error);
           return;
@@ -35,10 +33,8 @@ export function ProcessingRunner({ batchId }: { batchId: string }) {
         }
       }
     }
+    // Sem cleanup: no modo dev o React monta o efeito duas vezes, e cancelar a primeira execução travava a tela.
     void run();
-    return () => {
-      cancelled = true;
-    };
   }, [batchId, attempt, router]);
 
   const ratio = progress.total ? progress.processed / progress.total : 0;
