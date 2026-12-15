@@ -1,6 +1,7 @@
 import { prisma } from '@/db/client';
 import { parseLeadFilters, toCsv } from '@/lib/lead-filters';
 import { STAGE_LABEL } from '@/lib/labels';
+import { mapsLink } from '@/lib/maps';
 import { exportLeads } from '@/server/leads/list';
 
 export const dynamic = 'force-dynamic';
@@ -59,7 +60,7 @@ export async function GET(request: Request) {
       lead.reviewsCount,
       lead.hasWebsite ? 'Sim' : 'Não',
       lead.doNotContact ? '' : lead.instagram,
-      lead.mapsUrl,
+      mapsLink(lead),
       isoDate(lead.lastContactedAt),
       isoDate(lead.nextFollowUpAt),
       lead.prospectStatus,

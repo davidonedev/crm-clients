@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { IdentifierType, Prisma, PrismaClient } from '@/generated/prisma/client';
+import { validMapsUrl } from '@/lib/maps';
 import { phoneKind } from '@/lib/normalize';
 import { calculateScore } from '@/lib/score';
 import { isTargetCategory } from '@/lib/score/target';
@@ -76,7 +77,7 @@ async function createLeads(
       city: data.city,
       state: data.state,
       address: data.address,
-      mapsUrl: data.mapsUrl,
+      mapsUrl: validMapsUrl(data.mapsUrl),
       rating: data.rating,
       reviewsCount: data.reviewsCount,
       hasWebsite: data.hasWebsite,
@@ -115,7 +116,7 @@ async function mergeInto(
     city: fill(lead.city, data.city),
     state: fill(lead.state, data.state),
     address: fill(lead.address, data.address),
-    mapsUrl: fill(lead.mapsUrl, data.mapsUrl),
+    mapsUrl: fill(lead.mapsUrl, validMapsUrl(data.mapsUrl)),
     rating: fill(lead.rating, data.rating),
     reviewsCount: fill(lead.reviewsCount, data.reviewsCount),
     instagram,

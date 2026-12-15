@@ -10,6 +10,7 @@ import {
   normalizePhones,
   normalizeState,
 } from '@/lib/normalize';
+import { validMapsUrl } from '@/lib/maps';
 import type { DedupRow } from '@/server/dedup';
 import type { ColumnMap } from './mapping';
 
@@ -72,7 +73,7 @@ export function normalizeImportRow(raw: Record<string, string>, map: ColumnMap):
     cityKey: city ? cityKey(city) : null,
     state: normalizeState(cell(raw, map.state)),
     address: orNull(cell(raw, map.address)),
-    mapsUrl: orNull(mapsUrl),
+    mapsUrl: validMapsUrl(mapsUrl),
     placeId: mapsUrl ? extractPlaceId(mapsUrl) : null,
     rating: parseDecimal(cell(raw, map.rating)),
     reviewsCount: parseCount(cell(raw, map.reviewsCount)),
