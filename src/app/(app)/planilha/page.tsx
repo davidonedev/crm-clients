@@ -6,6 +6,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { prisma } from '@/db/client';
 import { formatPhone, pluralize } from '@/lib/format';
 import { filtersToQuery, hasActiveFilters, parseLeadFilters } from '@/lib/lead-filters';
+import { mapsLink } from '@/lib/maps';
 import { getFilterOptions, searchSheet } from '@/server/leads/list';
 import { getAppSettings } from '@/server/settings';
 
@@ -119,18 +120,22 @@ export default async function PlanilhaPage({
                   </Td>
                   <Td className={cell}>{lead.address ?? hidden}</Td>
                   <Td className={cell}>
-                    {lead.mapsUrl ? (
+                    {
                       <a
-                        href={lead.mapsUrl}
+                        href={mapsLink({
+                          mapsUrl: lead.mapsUrl,
+                          name: lead.name,
+                          address: lead.address,
+                          city: lead.city,
+                          state: lead.state,
+                        })}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="underline-offset-2 hover:underline"
                       >
                         Abrir
                       </a>
-                    ) : (
-                      hidden
-                    )}
+                    }
                   </Td>
                   <Td className="px-2">
                     <StatusSelect

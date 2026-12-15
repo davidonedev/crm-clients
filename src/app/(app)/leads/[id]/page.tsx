@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/field';
 import { formatDate, formatDateTime, formatPhone } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CommentBox, StatusSelect } from '@/components/leads/prospect-fields';
+import { mapsLink } from '@/lib/maps';
 import { getLeadDetail } from '@/server/leads/detail';
 import { getAppSettings } from '@/server/settings';
 
@@ -109,16 +110,20 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                   </div>
                 ))}
             </dl>
-            {lead.mapsUrl && (
-              <a
-                href={lead.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-fit text-sm underline underline-offset-2"
-              >
-                Abrir no Google Maps
-              </a>
-            )}
+            <a
+              href={mapsLink({
+                mapsUrl: lead.mapsUrl,
+                name: lead.name,
+                address: lead.address,
+                city: lead.city,
+                state: lead.state,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-fit text-sm underline underline-offset-2"
+            >
+              Abrir no Google Maps
+            </a>
           </Section>
 
           <Section title="Chaves de identificação">
