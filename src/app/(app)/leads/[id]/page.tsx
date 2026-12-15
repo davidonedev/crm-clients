@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/field';
 import { formatDate, formatDateTime, formatPhone } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { getLeadDetail } from '@/server/leads/detail';
+import { getAppSettings } from '@/server/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const detail = await getLeadDetail(prisma, id);
+  const [detail, { lostReasons }] = await Promise.all([
+    getLeadDetail(prisma, id),
+    getAppSettings(prisma),
+  ]);
   if (!detail) notFound();
   const { lead, templates, allTags, timeline } = detail;
 
@@ -173,7 +177,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 <InteractionForm leadId={lead.id} stage={lead.stage} />
               </Section>
               <Section title="Etapa do funil">
-                <StageForm leadId={lead.id} stage={lead.stage} />
+                <StageForm leadId={lead.id} stage={lead.stage} lostReasons={lostReasons} />
               </Section>
             </>
           )}

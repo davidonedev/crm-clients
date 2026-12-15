@@ -4,6 +4,7 @@ import {
   BarChart3,
   CalendarCheck,
   Columns3,
+  MessageSquareText,
   Settings,
   Upload,
   Users,
@@ -20,6 +21,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/kanban', label: 'Kanban', icon: Columns3 },
   { href: '/importar', label: 'Importar', icon: Upload },
   { href: '/painel', label: 'Painel', icon: BarChart3 },
+  { href: '/modelos', label: 'Modelos', icon: MessageSquareText },
   { href: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 

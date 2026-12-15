@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { IdentifierType, Prisma, PrismaClient } from '@/generated/prisma/client';
 import { phoneKind } from '@/lib/normalize';
 import { calculateScore } from '@/lib/score';
+import { isTargetCategory } from '@/lib/score/target';
+import { getTargetKeys } from '@/server/settings';
 import { isDecisionAllowed } from './decisions';
 import { UserError } from './errors';
 import { normalizedRowSchema, type NormalizedRow } from './normalize-row';
@@ -46,13 +48,13 @@ export function identifiersOf(row: NormalizedRow): Identifier[] {
   return list;
 }
 
-function scoreOf(row: NormalizedRow): number {
+function scoreOf(row: NormalizedRow, targets: Set<string>): number {
   return calculateScore({
     hasWebsite: row.hasWebsite,
     hasWhatsappOrMobile: row.phones.some((phone) => phoneKind(phone) === 'mobile'),
     rating: row.rating,
     reviewsCount: row.reviewsCount,
-    isTargetCategory: false,
+    isTargetCategory: isTargetCategory(row.category, targets),
     hasInstagram: row.instagram !== null,
     doNotContact: false,
   });
@@ -62,6 +64,7 @@ async function createLeads(
   tx: Tx,
   batch: { id: string; createdById: string },
   rows: { data: NormalizedRow }[],
+  targets: Set<string>,
 ): Promise<void> {
   const prepared = rows.map(({ data }) => ({ id: randomUUID(), data }));
   await tx.lead.createMany({
@@ -78,7 +81,7 @@ async function createLeads(
       reviewsCount: data.reviewsCount,
       hasWebsite: data.hasWebsite,
       instagram: data.instagram,
-      score: scoreOf(data),
+      score: scoreOf(data, targets),
       ownerId: batch.createdById,
       importBatchId: batch.id,
     })),
@@ -101,6 +104,7 @@ async function mergeInto(
   leadId: string,
   data: NormalizedRow,
   reactivateBy: string | null,
+  targets: Set<string>,
 ): Promise<void> {
   const lead = await tx.lead.findUniqueOrThrow({ where: { id: leadId } });
   const fill = <T>(current: T | null, incoming: T | null): T | null =>
@@ -130,7 +134,7 @@ async function mergeInto(
         hasWhatsappOrMobile: hasPhone,
         rating: merged.rating,
         reviewsCount: merged.reviewsCount,
-        isTargetCategory: false,
+        isTargetCategory: isTargetCategory(merged.category, targets),
         hasInstagram: instagram !== null,
         doNotContact: lead.doNotContact,
       }),
@@ -168,6 +172,7 @@ export async function commitBatch(db: PrismaClient, batchId: string): Promise<Co
     );
   }
 
+  const targets = await getTargetKeys(db);
   return db.$transaction(
     async (tx) => {
       const result: CommitResult = { created: 0, merged: 0, reactivated: 0, blocked: 0 };
@@ -195,13 +200,14 @@ export async function commitBatch(db: PrismaClient, batchId: string): Promise<Co
             row.matchedLead.id,
             data,
             reactivate ? batch.createdById : null,
+            targets,
           );
           if (reactivate) result.reactivated++;
           else result.merged++;
         }
       }
       for (let start = 0; start < toCreate.length; start += CHUNK) {
-        await createLeads(tx, batch, toCreate.slice(start, start + CHUNK));
+        await createLeads(tx, batch, toCreate.slice(start, start + CHUNK), targets);
       }
       result.created = toCreate.length;
 

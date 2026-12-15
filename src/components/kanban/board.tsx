@@ -21,6 +21,7 @@ import { changeStageAction } from '@/app/(app)/leads/[id]/actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { ReasonSuggestions } from '@/components/lead/forms';
 import { Input } from '@/components/ui/field';
 import { formatDate } from '@/lib/format';
 import { isDraggableStage, planMove } from '@/lib/kanban';
@@ -42,7 +43,13 @@ interface Pending {
   kind: 'ask-reason' | 'ask-date';
 }
 
-export function Board({ columns }: { columns: BoardColumn[] }) {
+export function Board({
+  columns,
+  lostReasons = [],
+}: {
+  columns: BoardColumn[];
+  lostReasons?: string[];
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [overrides, setOverrides] = useState<Record<string, Stage>>({});
@@ -203,6 +210,7 @@ export function Board({ columns }: { columns: BoardColumn[] }) {
                 maxLength={200}
                 placeholder="Ex.: Sem interesse"
                 aria-label="Motivo da perda"
+                list="lost-reasons"
               />
             ) : (
               <Input
@@ -213,6 +221,7 @@ export function Board({ columns }: { columns: BoardColumn[] }) {
                 aria-label="Data do próximo follow-up"
               />
             )}
+            <ReasonSuggestions reasons={lostReasons} />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setPending(null)}>
                 Cancelar

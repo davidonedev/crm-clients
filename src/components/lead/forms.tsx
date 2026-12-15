@@ -110,6 +110,17 @@ export function InteractionForm({
   );
 }
 
+/** Sugestões de motivo de perda (Configurações); o campo continua livre. */
+export function ReasonSuggestions({ reasons }: { reasons: string[] }) {
+  return (
+    <datalist id="lost-reasons">
+      {reasons.map((reason) => (
+        <option key={reason} value={reason} />
+      ))}
+    </datalist>
+  );
+}
+
 interface StageValues {
   toStage: Stage;
   lostReason: string;
@@ -117,7 +128,15 @@ interface StageValues {
 }
 
 /** Mudar etapa: pede motivo ao marcar como perdido e a data do follow-up ao sair de NEW. */
-export function StageForm({ leadId, stage }: { leadId: string; stage: Stage }) {
+export function StageForm({
+  leadId,
+  stage,
+  lostReasons = [],
+}: {
+  leadId: string;
+  stage: Stage;
+  lostReasons?: string[];
+}) {
   const options = (Object.keys(STAGE_LABEL) as Stage[]).filter(
     (s) => s !== stage && s !== 'DO_NOT_CONTACT',
   );
@@ -151,6 +170,7 @@ export function StageForm({ leadId, stage }: { leadId: string; stage: Stage }) {
             required
             maxLength={200}
             placeholder="Ex.: Sem interesse"
+            list="lost-reasons"
           />
         </label>
       )}
@@ -160,6 +180,7 @@ export function StageForm({ leadId, stage }: { leadId: string; stage: Stage }) {
           <Input type="date" required={needsDate} {...register('nextFollowUpAt')} />
         </label>
       )}
+      <ReasonSuggestions reasons={lostReasons} />
       <FormError message={error} />
       <Button type="submit" variant="outline" disabled={pending} className="w-fit">
         {pending ? 'Salvando…' : 'Mudar etapa'}
