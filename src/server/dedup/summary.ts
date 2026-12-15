@@ -12,6 +12,8 @@ export interface LeadMatchSummary {
   lastContactedAt: Date | null;
   interactionsCount: number;
   alreadyProspected: boolean;
+  /** Telefone principal (E.164), para comparar lado a lado. */
+  phone: string | null;
 }
 
 /** Dados para o selo "Já prospectado em ... · etapa · N tentativas", em uma consulta só. */
@@ -32,14 +34,20 @@ export async function loadLeadSummaries(
       doNotContact: true,
       lastContactedAt: true,
       _count: { select: { interactions: true } },
+      identifiers: {
+        where: { type: { in: ['PHONE', 'WHATSAPP'] } },
+        select: { valueNormalized: true },
+        take: 1,
+      },
     },
   });
   return new Map(
-    leads.map(({ _count, ...lead }) => [
+    leads.map(({ _count, identifiers, ...lead }) => [
       lead.id,
       {
         ...lead,
         interactionsCount: _count.interactions,
+        phone: identifiers[0]?.valueNormalized ?? null,
         alreadyProspected: isAlreadyProspected({
           stage: lead.stage,
           interactionsCount: _count.interactions,

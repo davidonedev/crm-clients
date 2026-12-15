@@ -46,3 +46,35 @@ export function batchHref(batch: { id: string; status: BatchStatus }): string {
     ? `/importar/${batch.id}/mapeamento`
     : `/importar/${batch.id}/revisao`;
 }
+
+import type { Decision, MatchStatus } from '@/generated/prisma/client';
+
+export const DECISION_LABEL: Record<Decision, string> = {
+  IMPORT: 'Importar',
+  SKIP: 'Ignorar',
+  MERGE: 'Mesclar',
+  REACTIVATE: 'Reativar prospecção',
+  IMPORT_AS_NEW: 'Importar como novo',
+};
+
+export const MATCH_STATUS_LABEL: Record<MatchStatus, string> = {
+  NEW: 'Novo',
+  EXISTING: 'Já na base',
+  POSSIBLE_DUPLICATE: 'Possível duplicado',
+  INVALID: 'Inválido',
+  IN_FILE_DUPLICATE: 'Repetido na planilha',
+};
+
+export const MATCH_RULE_LABEL: Record<string, string> = {
+  PLACE_ID: 'mesmo link do Google Maps',
+  CNPJ: 'mesmo CNPJ',
+  PHONE: 'mesmo telefone',
+  INSTAGRAM: 'mesmo Instagram',
+  EMAIL: 'mesmo e-mail',
+  NAME_SIMILARITY: 'nome parecido na mesma cidade',
+  IN_FILE_PHONE: 'mesmo telefone',
+  IN_FILE_PLACE_ID: 'mesmo link do Google Maps',
+  IN_FILE_CNPJ: 'mesmo CNPJ',
+  IN_FILE_INSTAGRAM: 'mesmo Instagram',
+  IN_FILE_EMAIL: 'mesmo e-mail',
+};

@@ -20,3 +20,11 @@ export function whatsappUrl(e164: string, text?: string): string {
   const base = `https://wa.me/${e164.replace(/\D/g, '')}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
+
+/** Plural em português com Intl.PluralRules: pluralize(1, 'tentativa', 'tentativas') → "1 tentativa". */
+export function pluralize(count: number, singular: string, plural: string): string {
+  // O CLDR trata 0 como singular em pt; na fala corrente é "0 tentativas".
+  const form =
+    count !== 0 && new Intl.PluralRules('pt-BR').select(count) === 'one' ? singular : plural;
+  return `${count} ${form}`;
+}
