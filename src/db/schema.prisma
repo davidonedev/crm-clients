@@ -1,0 +1,294 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────── Enums ─────────
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum Stage {
+  NEW
+  CONTACTED
+  REPLIED
+  INTERESTED
+  PROPOSAL_SENT
+  WON
+  LOST
+  DO_NOT_CONTACT
+}
+
+enum IdentifierType {
+  PHONE
+  WHATSAPP
+  PLACE_ID
+  CNPJ
+  INSTAGRAM
+  EMAIL
+}
+
+enum Channel {
+  WHATSAPP
+  CALL
+  EMAIL
+  VISIT
+  INSTAGRAM
+}
+
+enum Outcome {
+  NO_ANSWER
+  REPLIED
+  INTERESTED
+  DECLINED
+  INVALID_NUMBER
+}
+
+enum BatchStatus {
+  REVIEWING
+  COMMITTED
+  UNDONE
+}
+
+enum MatchStatus {
+  NEW
+  EXISTING
+  POSSIBLE_DUPLICATE
+  INVALID
+  IN_FILE_DUPLICATE
+}
+
+enum Decision {
+  IMPORT
+  SKIP
+  MERGE
+  REACTIVATE
+  IMPORT_AS_NEW
+}
+
+// ───────── Modelos ─────────
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(ADMIN)
+  createdAt    DateTime @default(now())
+
+  leads         Lead[]
+  interactions  Interaction[]
+  stageChanges  StageHistory[]
+  importBatches ImportBatch[]
+
+  @@map("users")
+}
+
+model Lead {
+  id               String    @id @default(cuid())
+  name             String
+  nameNormalized   String
+  category         String?
+  city             String?
+  state            String?
+  address          String?
+  mapsUrl          String?
+  rating           Float?
+  reviewsCount     Int?
+  hasWebsite       Boolean   @default(false)
+  instagram        String?
+  stage            Stage     @default(NEW)
+  score            Int       @default(0)
+  lostReason       String?
+  doNotContact     Boolean   @default(false)
+  ownerId          String?
+  firstContactedAt DateTime?
+  lastContactedAt  DateTime?
+  nextFollowUpAt   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  owner        User?            @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  identifiers  LeadIdentifier[]
+  interactions Interaction[]
+  stageHistory StageHistory[]
+  sources      LeadSource[]
+  tags         LeadTag[]
+  importRows   ImportRow[]
+
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "leads_name_normalized_trgm_idx")
+  @@index([city])
+  @@index([stage])
+  @@index([nextFollowUpAt])
+  @@map("leads")
+}
+
+model LeadIdentifier {
+  id              String         @id @default(cuid())
+  leadId          String
+  type            IdentifierType
+  valueNormalized String
+  rawValue        String?
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([type, valueNormalized])
+  @@index([leadId])
+  @@map("lead_identifiers")
+}
+
+// Somente inserção: nunca atualizar nem apagar (exceto em cascata ao excluir dados por LGPD).
+model Interaction {
+  id        String   @id @default(cuid())
+  leadId    String
+  userId    String
+  channel   Channel
+  outcome   Outcome
+  notes     String?
+  createdAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([leadId, createdAt])
+  @@map("interactions")
+}
+
+model StageHistory {
+  id        String   @id @default(cuid())
+  leadId    String
+  fromStage Stage?
+  toStage   Stage
+  userId    String?
+  createdAt DateTime @default(now())
+
+  lead Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@map("stage_history")
+}
+
+model MappingTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  columnMap Json
+  createdAt DateTime @default(now())
+
+  batches ImportBatch[]
+
+  @@map("mapping_templates")
+}
+
+model ImportBatch {
+  id                String      @id @default(cuid())
+  fileName          String
+  source            String?
+  mappingTemplateId String?
+  totalRows         Int         @default(0)
+  newCount          Int         @default(0)
+  existingCount     Int         @default(0)
+  possibleDupCount  Int         @default(0)
+  invalidCount      Int         @default(0)
+  inFileDupCount    Int         @default(0)
+  status            BatchStatus @default(REVIEWING)
+  createdById       String
+  createdAt         DateTime    @default(now())
+
+  mappingTemplate MappingTemplate? @relation(fields: [mappingTemplateId], references: [id], onDelete: SetNull)
+  createdBy       User             @relation(fields: [createdById], references: [id])
+  rows            ImportRow[]
+  sources         LeadSource[]
+
+  @@map("import_batches")
+}
+
+model ImportRow {
+  id            String      @id @default(cuid())
+  batchId       String
+  rowNumber     Int
+  rawData       Json
+  normalized    Json?
+  matchStatus   MatchStatus
+  invalidReason String?
+  matchedLeadId String?
+  matchRule     String?
+  matchScore    Float?
+  decision      Decision?
+
+  batch       ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  matchedLead Lead?       @relation(fields: [matchedLeadId], references: [id], onDelete: SetNull)
+
+  @@unique([batchId, rowNumber])
+  @@index([batchId, matchStatus])
+  @@map("import_rows")
+}
+
+// Em quais listas o lead já apareceu (origem do dado, exigida pela LGPD).
+model LeadSource {
+  leadId  String
+  batchId String
+  seenAt  DateTime @default(now())
+
+  lead  Lead        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  batch ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@id([leadId, batchId])
+  @@map("lead_sources")
+}
+
+model MessageTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  channel   Channel
+  body      String
+  createdAt DateTime @default(now())
+
+  @@map("message_templates")
+}
+
+model Tag {
+  id    String    @id @default(cuid())
+  name  String    @unique
+  color String?
+  leads LeadTag[]
+
+  @@map("tags")
+}
+
+model LeadTag {
+  leadId String
+  tagId  String
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([leadId, tagId])
+  @@map("lead_tags")
+}
+
+// LGPD: guarda só o hash (SHA-256) do telefone/e-mail de quem pediu exclusão.
+model BlocklistEntry {
+  id        String         @id @default(cuid())
+  type      IdentifierType
+  valueHash String
+  createdAt DateTime       @default(now())
+
+  @@unique([type, valueHash])
+  @@map("blocklist_entries")
+}
+
+// Configurações simples chave/valor (ex.: limiar de similaridade).
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
+}
