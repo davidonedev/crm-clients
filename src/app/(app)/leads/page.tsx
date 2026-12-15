@@ -1,43 +1,37 @@
 import Link from 'next/link';
-import { Search } from 'lucide-react';
 import { LeadActions } from '@/components/lead-actions';
+import { LeadFilterBar } from '@/components/leads/filters';
 import { PageHeader } from '@/components/page-header';
 import { StageBadge } from '@/components/stage-badge';
+import { Badge } from '@/components/ui/badge';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
-import { formatDate, formatPhone } from '@/lib/format';
-import { listLeads } from '@/server/leads/queries';
+import { prisma } from '@/db/client';
+import { formatDate, formatPhone, pluralize } from '@/lib/format';
+import { filtersToQuery, hasActiveFilters, parseLeadFilters } from '@/lib/lead-filters';
+import { getFilterOptions, searchLeads } from '@/server/leads/list';
 
 export const dynamic = 'force-dynamic';
 
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { q } = await searchParams;
-  const { leads, total } = await listLeads(q);
+  const filters = parseLeadFilters(await searchParams);
+  const [{ leads, total, page, pageCount }, options] = await Promise.all([
+    searchLeads(prisma, filters),
+    getFilterOptions(prisma),
+  ]);
+  const pageHref = (target: number) =>
+    `/leads?${filtersToQuery(filters, { pagina: String(target) })}`;
 
   return (
     <>
       <PageHeader
         title="Leads"
-        description={`${total} ${total === 1 ? 'lead' : 'leads'}${q ? ` para “${q}”` : ' na base'}. Ordenados pelo score.`}
-        actions={
-          <form role="search" className="relative">
-            <Search
-              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-              aria-hidden
-            />
-            <input
-              name="q"
-              defaultValue={q}
-              placeholder="Buscar por nome"
-              aria-label="Buscar lead por nome"
-              className="border-border bg-surface placeholder:text-muted-foreground h-9 w-64 rounded-lg border pr-3 pl-9 text-sm"
-            />
-          </form>
-        }
+        description={`${pluralize(total, 'lead', 'leads')}${hasActiveFilters(filters) ? ' com os filtros aplicados' : ' na base'}. Ordenados pelo score.`}
       />
+      <LeadFilterBar filters={filters} options={options} />
       {leads.length === 0 ? (
         <p className="border-border bg-surface text-muted-foreground rounded-xl border border-dashed px-6 py-12 text-center text-sm">
           Nenhum lead encontrado.
@@ -70,6 +64,13 @@ export default async function LeadsPage({
                       {lead.category}
                       {phone && ` · ${formatPhone(phone)}`}
                     </div>
+                    {lead.tags.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {lead.tags.map(({ tag }) => (
+                          <Badge key={tag.name}>{tag.name}</Badge>
+                        ))}
+                      </div>
+                    )}
                   </Td>
                   <Td>
                     {lead.city}
@@ -94,6 +95,31 @@ export default async function LeadsPage({
             })}
           </tbody>
         </Table>
+      )}
+      {pageCount > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <span className="tabular text-muted-foreground">
+            Página {page} de {pageCount}
+          </span>
+          <div className="flex gap-2">
+            {page > 1 && (
+              <Link
+                href={pageHref(page - 1)}
+                className="border-border rounded-lg border px-3 py-1.5"
+              >
+                Anterior
+              </Link>
+            )}
+            {page < pageCount && (
+              <Link
+                href={pageHref(page + 1)}
+                className="border-border rounded-lg border px-3 py-1.5"
+              >
+                Próxima
+              </Link>
+            )}
+          </div>
+        </div>
       )}
     </>
   );

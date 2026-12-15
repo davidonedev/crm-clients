@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { LeadActions } from '@/components/lead-actions';
+import { QuickAttempt } from '@/components/leads/quick-attempt';
 import { StageBadge } from '@/components/stage-badge';
 import { Badge } from '@/components/ui/badge';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
@@ -72,7 +73,10 @@ export default async function HojePage() {
                   </Td>
                   <Td className="tabular text-right font-medium">{lead.score}</Td>
                   <Td>
-                    <LeadActions phone={phone} name={lead.name} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <LeadActions phone={phone} name={lead.name} />
+                      <QuickAttempt leadId={lead.id} name={lead.name} stage={lead.stage} />
+                    </div>
                   </Td>
                 </Tr>
               );
