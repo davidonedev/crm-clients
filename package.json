@@ -20,7 +20,8 @@
     "postinstall": "prisma generate",
     "db:down": "docker compose down",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "test:all": "pnpm test && pnpm test:integration"
+    "test:all": "pnpm test && pnpm test:integration",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
@@ -40,6 +41,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",

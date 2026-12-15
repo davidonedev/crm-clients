@@ -5,3 +5,6 @@ coverage
 src/db/migrations
 PROMPT_CRM_PROSPECCAO.md
 src/generated
+.next-e2e
+playwright-report
+test-results

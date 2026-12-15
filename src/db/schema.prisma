@@ -109,6 +109,7 @@ model Lead {
   lostReason       String?
   doNotContact     Boolean   @default(false)
   ownerId          String?
+  importBatchId    String?
   firstContactedAt DateTime?
   lastContactedAt  DateTime?
   nextFollowUpAt   DateTime?
@@ -122,11 +123,13 @@ model Lead {
   sources      LeadSource[]
   tags         LeadTag[]
   importRows   ImportRow[]
+  importBatch  ImportBatch?     @relation("BatchCreatedLeads", fields: [importBatchId], references: [id], onDelete: SetNull)
 
   @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "leads_name_normalized_trgm_idx")
   @@index([city])
   @@index([stage])
   @@index([nextFollowUpAt])
+  @@index([importBatchId])
   @@map("leads")
 }
 
@@ -203,11 +206,16 @@ model ImportBatch {
   status            BatchStatus @default(REVIEWING)
   createdById       String
   createdAt         DateTime    @default(now())
+  committedAt       DateTime?
+  createdCount      Int         @default(0)
+  mergedCount       Int         @default(0)
+  reactivatedCount  Int         @default(0)
 
   mappingTemplate MappingTemplate? @relation(fields: [mappingTemplateId], references: [id], onDelete: SetNull)
   createdBy       User             @relation(fields: [createdById], references: [id])
   rows            ImportRow[]
   sources         LeadSource[]
+  createdLeads    Lead[]           @relation("BatchCreatedLeads")
 
   @@map("import_batches")
 }
