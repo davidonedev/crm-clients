@@ -51,6 +51,7 @@ enum Outcome {
 }
 
 enum BatchStatus {
+  MAPPING
   REVIEWING
   COMMITTED
   UNDONE
@@ -191,6 +192,8 @@ model ImportBatch {
   fileName          String
   source            String?
   mappingTemplateId String?
+  headers           Json?
+  columnMap         Json?
   totalRows         Int         @default(0)
   newCount          Int         @default(0)
   existingCount     Int         @default(0)
@@ -210,17 +213,18 @@ model ImportBatch {
 }
 
 model ImportRow {
-  id            String      @id @default(cuid())
-  batchId       String
-  rowNumber     Int
-  rawData       Json
-  normalized    Json?
-  matchStatus   MatchStatus
-  invalidReason String?
-  matchedLeadId String?
-  matchRule     String?
-  matchScore    Float?
-  decision      Decision?
+  id               String      @id @default(cuid())
+  batchId          String
+  rowNumber        Int
+  rawData          Json
+  normalized       Json?
+  matchStatus      MatchStatus @default(NEW)
+  invalidReason    String?
+  matchedLeadId    String?
+  matchedRowNumber Int?
+  matchRule        String?
+  matchScore       Float?
+  decision         Decision?
 
   batch       ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   matchedLead Lead?       @relation(fields: [matchedLeadId], references: [id], onDelete: SetNull)

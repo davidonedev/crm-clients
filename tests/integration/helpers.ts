@@ -63,3 +63,21 @@ export function dedupRow(
     })),
   };
 }
+
+/** Cria no banco de teste os mesmos leads fictícios do seed (inclui "Não contatar" e "Perdido"). */
+export async function createSeedLeads() {
+  const { buildSeedLeads } = await import('@/db/seed-data');
+  const created = [];
+  for (const seed of buildSeedLeads()) {
+    created.push(
+      await createLead({
+        name: seed.name,
+        city: seed.city,
+        stage: seed.stage,
+        doNotContact: seed.doNotContact,
+        ids: { PHONE: seed.phone, WHATSAPP: seed.phone, PLACE_ID: seed.placeId },
+      }),
+    );
+  }
+  return created;
+}
