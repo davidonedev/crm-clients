@@ -1,20 +1,11 @@
 import { prisma } from '@/db/client';
 import { hashPassword } from '@/lib/password';
+import { normalizeName } from '@/lib/normalize';
+import { calculateScore } from '@/lib/score';
 import { buildSeedLeads } from '@/db/seed-data';
 import type { Channel, Outcome, Stage } from '@/generated/prisma/client';
 
 const DAY = 24 * 60 * 60 * 1000;
-
-/** Normalização provisória só para o seed; a etapa 3 traz o módulo oficial em lib/normalize. */
-function simpleNormalize(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 const OUTCOME_BY_STAGE: Partial<Record<Stage, Outcome>> = {
   CONTACTED: 'NO_ANSWER',
@@ -82,7 +73,7 @@ async function main(): Promise<void> {
     const lead = await prisma.lead.create({
       data: {
         name: seed.name,
-        nameNormalized: simpleNormalize(seed.name),
+        nameNormalized: normalizeName(seed.name),
         category: seed.category,
         city: seed.city,
         state: seed.state,
@@ -93,6 +84,15 @@ async function main(): Promise<void> {
         instagram: seed.instagram,
         stage: seed.stage,
         doNotContact: seed.doNotContact,
+        score: calculateScore({
+          hasWebsite: seed.hasWebsite,
+          hasWhatsappOrMobile: true,
+          rating: seed.rating,
+          reviewsCount: seed.reviewsCount,
+          isTargetCategory: seed.index % 2 === 0,
+          hasInstagram: seed.instagram !== null,
+          doNotContact: seed.doNotContact,
+        }),
         ownerId: user.id,
         firstContactedAt: contacted ? contactedAt : null,
         lastContactedAt: contacted ? contactedAt : null,
